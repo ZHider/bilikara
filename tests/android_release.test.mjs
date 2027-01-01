@@ -36,9 +36,10 @@ test("Android SDK bootstrap excludes the unavailable legacy tools package", () =
   assert.deepEqual(packages.trim().split(/\s+/), ["platform-tools"]);
   assert.match(workflow, /sdkmanager "platforms;android-36" "build-tools;36\.0\.0" "ndk;27\.0\.12077973"/);
 });
-test("tag APK release stays gated on signing material", () => {
+test("every successful APK build uploads to a release; tags stay gated on signing material", () => {
   const workflow = readSourceText(new URL("../.github/workflows/build-android.yml", import.meta.url));
-  assert.match(workflow, /- name: Upload signed APK to GitHub Release\n        if: startsWith\(github\.ref, 'refs\/tags\/v'\)/);
+  assert.match(workflow, /- name: Upload signed APK to GitHub Release\n        if: success\(\)/);
+  assert.match(workflow, /tag_name: \$\{\{ startsWith\(github\.ref, 'refs\/tags\/v'\) && github\.ref_name \|\| inputs\.release_tag \}\}/);
   const packaging = fs.readFileSync(new URL("../scripts/android_release.mjs", import.meta.url), "utf8");
   for (const secret of ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]) assert.ok(packaging.includes(secret));
 });
