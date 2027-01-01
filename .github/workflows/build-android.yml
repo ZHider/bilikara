@@ -122,7 +122,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: android-apk/*.apk
-          archive: false
           if-no-files-found: error
 
       - name: Upload signed APK to GitHub Release
