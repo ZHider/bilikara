@@ -77,7 +77,9 @@ android {
             // Only loopback is permitted by network_security_config.xml.
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             isDebuggable = true
-            isJniDebuggable = true
+            // Keep the application and WebView debuggable without packaging
+            // Rust debug sections; AGP strips native libraries when this is off.
+            isJniDebuggable = false
             isMinifyEnabled = false
             // Strip packaged JNI debug sections for a practical sideload APK.
             // Cargo's unstripped .so remains in target for crash symbolication;
