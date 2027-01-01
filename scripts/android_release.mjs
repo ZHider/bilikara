@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 // Public certificate pin; the independent beta private key lives in Actions
 // Secrets and the maintainer's signing backup, never in the repository/cache.
-export const betaCertificateSha256 = "ed35127a2b8791b3ae04a941e42bf1559e091a4aaa453af3af6165e825fb971e";
+export const betaCertificateSha256 = "f47a2bef8f6cc1063c87e6938c9de6d11ce61f1115ced179de6f21c5ae1fb2b4";
 
 export function androidVersion(tag) {
   const match = /^v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$/.exec(tag);

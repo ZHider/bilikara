@@ -24,11 +24,10 @@ test("only tag APKs use the installable release name", () => {
   assert.equal(release.apk, "bilikara-v0.8.0-preview.1-android-arm64.apk");
 });
 test("Android SDK bootstrap excludes the unavailable legacy tools package", () => {
-  const workflow = readSourceText(new URL("../.github/workflows/ci-bundle.yml", import.meta.url));
+  const workflow = readSourceText(new URL("../.github/workflows/build-android.yml", import.meta.url));
   const job = workflow.match(/\n  android-bundle:\n([\s\S]*?)(?=\n  [\w-]+:|$)/)?.[1];
   assert.ok(job, "Android APK job must exist");
-  assert.match(job, /^    needs: test$/m);
-  assert.doesNotMatch(job, /^    if:/m, "Android must build after tests on every CI branch");
+  assert.match(workflow, /^  workflow_dispatch:$/m, "Android builds are dispatched manually");
   const setup = workflow.match(/- name: Setup Android SDK\n([\s\S]*?)(?=\n      - name:)/)?.[1];
   assert.ok(setup, "Android SDK setup step must exist");
   assert.match(setup, /uses: android-actions\/setup-android@v4/);
@@ -37,10 +36,9 @@ test("Android SDK bootstrap excludes the unavailable legacy tools package", () =
   assert.deepEqual(packages.trim().split(/\s+/), ["platform-tools"]);
   assert.match(workflow, /sdkmanager "platforms;android-36" "build-tools;36\.0\.0" "ndk;27\.0\.12077973"/);
 });
-test("mirror waits for APK and publishes the release index; tag build fails closed without signing", () => {
-  const workflow = readSourceText(new URL("../.github/workflows/ci-bundle.yml", import.meta.url));
-  assert.match(workflow, /needs: \[bundle, android-bundle\]/);
-  assert.match(workflow, /aws s3 cp release-metadata\/releases.json/);
+test("tag APK release stays gated on signing material", () => {
+  const workflow = readSourceText(new URL("../.github/workflows/build-android.yml", import.meta.url));
+  assert.match(workflow, /- name: Upload signed APK to GitHub Release\n        if: startsWith\(github\.ref, 'refs\/tags\/v'\)/);
   const packaging = fs.readFileSync(new URL("../scripts/android_release.mjs", import.meta.url), "utf8");
   for (const secret of ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]) assert.ok(packaging.includes(secret));
 });
@@ -156,7 +154,7 @@ test("Tauri debug suffix discovery reaches the build type rather than a signing 
 });
 
 test("manual CI wires the pinned beta signer into Gradle and verifies the final APK before upload", () => {
-  const workflow = readSourceText(new URL("../.github/workflows/ci-bundle.yml", import.meta.url));
+  const workflow = readSourceText(new URL("../.github/workflows/build-android.yml", import.meta.url));
   const beta = workflow.split("\n").find(line => line.includes("ANDROID_BETA_KEYSTORE_BASE64:"));
   assert.match(beta, /github.event_name == 'workflow_dispatch' && !startsWith\(github.ref, 'refs\/tags\/'\) && secrets.ANDROID_BETA_KEYSTORE_BASE64/);
   assert.match(workflow, /apksigner" verify --verbose --print-certs/);
