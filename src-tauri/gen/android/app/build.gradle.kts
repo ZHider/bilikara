@@ -70,6 +70,16 @@ android {
             keyAlias = requireNotNull(System.getenv("ANDROID_KEY_ALIAS"))
             keyPassword = requireNotNull(System.getenv("ANDROID_KEY_PASSWORD"))
         }
+    } else if (!betaSigningPath.isNullOrBlank()) {
+        // Manual beta builds use the release build type for a smaller,
+        // optimized APK while retaining the beta signer and alpha package id.
+        signingConfigs.create("release") {
+            storeFile = file(betaSigningPath)
+            storeType = "PKCS12"
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -86,7 +96,12 @@ android {
             // this does not change Rust behavior or disable WebView debugging.
         }
         getByName("release") {
-            if (!signingPath.isNullOrBlank()) signingConfig = signingConfigs.getByName("release")
+            if (!signingPath.isNullOrBlank() || !betaSigningPath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            if (signingPath.isNullOrBlank() && !betaSigningPath.isNullOrBlank()) {
+                applicationIdSuffix = ".alpha"
+            }
             isMinifyEnabled = true
             proguardFiles(
                 *fileTree(".") { include("**/*.pro") }

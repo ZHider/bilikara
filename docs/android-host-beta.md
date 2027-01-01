@@ -99,18 +99,19 @@ reliability is claimed by desktop browser or emulator tests.
 
 ## APK workflow and signing
 
-`CI And Bundles` now builds an Android ARM64 APK after its existing test jobs.
-PR/manual builds produce clearly named **debug test artifacts**; they do not
-upload APKs to a Release or R2. Manual Actions builds restore the independent
-beta key from `ANDROID_BETA_KEYSTORE_BASE64` (PKCS12, alias `androiddebugkey`,
-standard debug passwords `android`). Both the restored certificate and final
-APK must match the public pin in `scripts/android_release.mjs`; missing or
-mismatched signing material fails the manual build. Keep the private key backed
-up outside Git and build caches; do not regenerate it between runs or branches.
+The standalone Android workflow builds a universal (all-ABI) release-mode APK
+with the same optimized/minified packaging used for tags. Manual Actions builds
+restore the independent beta key from `ANDROID_BETA_KEYSTORE_BASE64` (PKCS12,
+alias `androiddebugkey`, standard debug passwords `android`) and retain the
+alpha package id. Both the restored certificate and final APK must match the
+public pin in `scripts/android_release.mjs`; missing or mismatched signing
+material fails the manual build. Non-tag artifacts are test packages and are
+not uploaded to a Release or R2. Keep the private key backed up outside Git and
+build caches; do not regenerate it between runs or branches.
 
-PR artifacts have `ephemeral-debug` in their names and receive no persistent
-signing key. Local builds retain the developer's debug signer unless an explicit
-`ANDROID_BETA_KEYSTORE_PATH` is supplied. These packages, and older CI packages
+Non-tag ephemeral artifacts are named `ephemeral-release` and receive no
+persistent signing key. Local debug builds retain the developer's debug signer
+unless an explicit `ANDROID_BETA_KEYSTORE_PATH` is supplied. These packages, and older CI packages
 signed with a runner's temporary debug key, are not necessarily upgrade-compatible
 with manual beta builds. Changing to a fixed key cannot repair an existing
 signature mismatch without the old key; preserve data before planning migration.

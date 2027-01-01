@@ -91,23 +91,16 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.ANDROID_KEY_PASSWORD || '' }}
-          RELEASE_APK: ${{ steps.android.outputs.release }}
         run: |
           chmod +x src-tauri/gen/android/gradlew
-          if [ "$RELEASE_APK" = "true" ]; then
-            npm exec -- tauri android build --apk --target universal --ci
-          else
-            npm run android:build:debug
-          fi
+          npm run android:build:release
 
       - name: Stage and verify APK
         env:
           APK_NAME: ${{ steps.android.outputs.apk }}
-          RELEASE_APK: ${{ steps.android.outputs.release }}
           APK_SIGNING_MODE: ${{ steps.android.outputs.signing }}
         run: |
-          variant=debug
-          if [ "$RELEASE_APK" = "true" ]; then variant=release; fi
+          variant=release
           mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*${variant}.apk")
           test "${#apks[@]}" = 1
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${apks[0]}" > "$RUNNER_TEMP/android-apk-signature.txt"

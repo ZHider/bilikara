@@ -30,7 +30,7 @@ export function buildMetadata(env) {
   }
   const ref = String(env.GITHUB_REF_NAME || "local").replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 80);
   const signing = env.GITHUB_EVENT_NAME === "workflow_dispatch" ? "beta" : "ephemeral";
-  const suffix = signing === "beta" ? "debug" : "ephemeral-debug";
+  const suffix = signing === "beta" ? "release" : "ephemeral-release";
   return { release: false, signing, version: androidVersion("v0.8.0-preview.0"), apk: `bilikara-beta-${ref}-android-arm64-${suffix}.apk` };
 }
 
