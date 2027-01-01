@@ -160,7 +160,7 @@ test("manual CI wires the pinned beta signer into Gradle and verifies the final 
   assert.match(beta, /github.event_name == 'workflow_dispatch' && !startsWith\(github.ref, 'refs\/tags\/'\) && secrets.ANDROID_BETA_KEYSTORE_BASE64/);
   assert.match(workflow, /apksigner" verify --verbose --print-certs/);
   assert.match(workflow, /node scripts\/android_release.mjs --verify-signature/);
-  assert.ok(workflow.indexOf("--verify-signature") < workflow.indexOf("- name: Upload APK test artifact"));
+  assert.ok(workflow.indexOf("--verify-signature") < workflow.indexOf("- name: Upload APK artifact"));
   assert.match(workflow, /rm -f -- "\$RUNNER_TEMP\/bilikara-android-beta.p12"/);
   const gradle = readSourceText(new URL("../src-tauri/gen/android/app/build.gradle.kts", import.meta.url));
   assert.match(gradle, /signingConfigs.named\("debug"\)\s*\{\s*storeFile = file\(betaSigningPath\)\s*storeType = "PKCS12"/);
