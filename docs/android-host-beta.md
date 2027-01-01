@@ -99,7 +99,7 @@ reliability is claimed by desktop browser or emulator tests.
 
 ## APK workflow and signing
 
-The standalone Android workflow builds a universal (all-ABI) release-mode APK
+The standalone Android workflow builds four split-per-ABI release-mode APKs
 with the same optimized/minified packaging used for tags. Manual Actions builds
 restore the independent beta key from `ANDROID_BETA_KEYSTORE_BASE64` (PKCS12,
 alias `androiddebugkey`, standard debug passwords `android`) and retain the
@@ -132,7 +132,9 @@ the combined R2 mirror waits rather than advertising an incomplete bundle.
 No new Cloudflare secret is required: R2 continues using `R2_ACCOUNT_ID`,
 `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`.
 
-Signed tag assets are `bilikara-vX.Y.Z[-preview.N]-android-arm64.apk`. The mirror
+Signed tag assets are `bilikara-vX.Y.Z[-preview.N]-android-arm64.apk` (used by the
+Android updater), `-android-armv7.apk`, `-android-x86.apk` and
+`-android-x86_64.apk`. The mirror
 waits for desktop and Android jobs, uploads all assets, and publishes the release
 list plus per-tag/stable metadata. Metadata retains GitHub's SHA-256 digest.
 Android's versionCode mapping preserves preview-to-stable upgrades; downgrading

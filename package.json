@@ -10,7 +10,7 @@
     "tauri": "tauri",
     "android:init": "tauri android init --ci --skip-targets-install",
     "android:dev": "tauri android dev",
-    "android:build:release": "tauri android build --apk --ci",
+    "android:build:release": "tauri android build --apk --split-per-abi --ci",
     "dev": "tauri dev",
     "dev:rust": "tauri dev",
     "build": "cargo run --manifest-path xtask/Cargo.toml --locked --target host-tuple -- build-desktop",

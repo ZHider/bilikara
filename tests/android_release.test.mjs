@@ -19,9 +19,20 @@ test("Android preview/stable versionCodes increase without colliding with prior 
 });
 test("only tag APKs use the installable release name", () => {
   const debug = buildMetadata({ GITHUB_REF_TYPE: "branch", GITHUB_REF_NAME: "codex/android-beta" });
-  assert.equal(debug.release, false); assert.match(debug.apk, /-release\.apk$/);
+  assert.equal(debug.release, false);
+  assert.deepEqual(debug.apks, [
+    { flavor: "arm64", name: "bilikara-beta-codex-android-beta-android-arm64-ephemeral-release.apk" },
+    { flavor: "arm", name: "bilikara-beta-codex-android-beta-android-armv7-ephemeral-release.apk" },
+    { flavor: "x86", name: "bilikara-beta-codex-android-beta-android-x86-ephemeral-release.apk" },
+    { flavor: "x86_64", name: "bilikara-beta-codex-android-beta-android-x86_64-ephemeral-release.apk" },
+  ]);
   const release = buildMetadata({ GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: "v0.8.0-preview.1" });
-  assert.equal(release.apk, "bilikara-v0.8.0-preview.1-android-arm64.apk");
+  assert.deepEqual(release.apks, [
+    { flavor: "arm64", name: "bilikara-v0.8.0-preview.1-android-arm64.apk" },
+    { flavor: "arm", name: "bilikara-v0.8.0-preview.1-android-armv7.apk" },
+    { flavor: "x86", name: "bilikara-v0.8.0-preview.1-android-x86.apk" },
+    { flavor: "x86_64", name: "bilikara-v0.8.0-preview.1-android-x86_64.apk" },
+  ]);
 });
 test("Android SDK bootstrap excludes the unavailable legacy tools package", () => {
   const workflow = readSourceText(new URL("../.github/workflows/build-android.yml", import.meta.url));
@@ -70,7 +81,7 @@ test("manual beta builds fail closed without a stable signer; PRs use clearly di
   assert.equal(fs.existsSync(path.join(directory, "github-output")), false);
   const pr = isolatedCli(directory, { GITHUB_EVENT_NAME: "pull_request", ANDROID_BETA_KEYSTORE_BASE64: "must-not-be-read" });
   assert.equal(pr.status, 0, pr.stderr);
-  assert.match(fs.readFileSync(path.join(directory, "github-output"), "utf8"), /signing=ephemeral\napk=.*-ephemeral-release\.apk/);
+  assert.match(fs.readFileSync(path.join(directory, "github-output"), "utf8"), /signing=ephemeral\napks=.*arm64-ephemeral-release\.apk.*armv7-ephemeral-release\.apk.*x86-ephemeral-release\.apk.*x86_64-ephemeral-release\.apk/);
   assert.doesNotMatch(fs.readFileSync(path.join(directory, "github-env"), "utf8"), /KEYSTORE/);
   assert.equal(fs.existsSync(path.join(directory, "bilikara-android-beta.p12")), false);
 });

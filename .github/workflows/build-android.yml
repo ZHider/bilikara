@@ -1,4 +1,4 @@
-name: Build Android APK (Universal)
+name: Build Android APKs (4 ABIs)
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   android-bundle:
-    name: Android Universal APK
+    name: Android Split ABI APKs
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,24 +98,30 @@ jobs:
           chmod +x src-tauri/gen/android/gradlew
           npm run android:build:release
 
-      - name: Stage and verify APK
+      - name: Stage and verify APKs
         env:
-          APK_NAME: ${{ steps.android.outputs.apk }}
+          APKS: ${{ steps.android.outputs.apks }}
           APK_SIGNING_MODE: ${{ steps.android.outputs.signing }}
         run: |
-          variant=release
-          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*${variant}.apk")
-          test "${#apks[@]}" = 1
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "${apks[0]}" > "$RUNNER_TEMP/android-apk-signature.txt"
-          cat "$RUNNER_TEMP/android-apk-signature.txt"
-          node scripts/android_release.mjs --verify-signature "$RUNNER_TEMP/android-apk-signature.txt" "$APK_SIGNING_MODE"
-          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "${apks[0]}"
-          cp "${apks[0]}" "$APK_NAME"
+          rm -rf android-apk
+          mkdir -p android-apk
+          while IFS=$'\t' read -r flavor name; do
+            mapfile -t matches < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name "app-${flavor}-release*.apk" ! -name "*-unsigned.apk")
+            test "${#matches[@]}" = 1
+            apk="${matches[0]}"
+            signature="$RUNNER_TEMP/android-apk-${flavor}-signature.txt"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" > "$signature"
+            cat "$signature"
+            node scripts/android_release.mjs --verify-signature "$signature" "$APK_SIGNING_MODE"
+            "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
+            cp "$apk" "android-apk/$name"
+          done < <(printf '%s' "$APKS" | jq -r '.[] | [.flavor, .name] | @tsv')
+          test "$(find android-apk -maxdepth 1 -type f -name '*.apk' | wc -l)" = 4
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ steps.android.outputs.apk }}
+          path: android-apk/*.apk
           archive: false
           if-no-files-found: error
 
@@ -125,7 +131,7 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
           name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('bilikara beta {0}', github.ref_name) }}
-          files: ${{ steps.android.outputs.apk }}
+          files: android-apk/*.apk
           generate_release_notes: ${{ startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-preview.') }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-preview.') }}
           draft: ${{ startsWith(github.ref, 'refs/tags/v') }}

@@ -9,6 +9,20 @@ import { fileURLToPath } from "node:url";
 // Secrets and the maintainer's signing backup, never in the repository/cache.
 export const betaCertificateSha256 = "f47a2bef8f6cc1063c87e6938c9de6d11ce61f1115ced179de6f21c5ae1fb2b4";
 
+const androidAbis = [
+  ["arm64", "arm64"],
+  ["arm", "armv7"],
+  ["x86", "x86"],
+  ["x86_64", "x86_64"],
+];
+
+function apkNames(base, tail = "") {
+  return androidAbis.map(([flavor, suffix]) => ({
+    flavor,
+    name: `${base}-${suffix}${tail}.apk`,
+  }));
+}
+
 export function androidVersion(tag) {
   const match = /^v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$/.exec(tag);
   if (!match) throw new Error("Android tags must be vMAJOR.MINOR.PATCH[-preview.N]");
@@ -26,12 +40,22 @@ export function buildMetadata(env) {
   const release = env.GITHUB_REF_TYPE === "tag";
   if (release) {
     const version = androidVersion(env.GITHUB_REF_NAME);
-    return { release: true, signing: "release", version, apk: `bilikara-${env.GITHUB_REF_NAME}-android-arm64.apk` };
+    return {
+      release: true,
+      signing: "release",
+      version,
+      apks: apkNames(`bilikara-${env.GITHUB_REF_NAME}-android`),
+    };
   }
   const ref = String(env.GITHUB_REF_NAME || "local").replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 80);
   const signing = env.GITHUB_EVENT_NAME === "workflow_dispatch" ? "beta" : "ephemeral";
   const suffix = signing === "beta" ? "release" : "ephemeral-release";
-  return { release: false, signing, version: androidVersion("v0.8.0-preview.0"), apk: `bilikara-beta-${ref}-android-arm64-${suffix}.apk` };
+  return {
+    release: false,
+    signing,
+    version: androidVersion("v0.8.0-preview.0"),
+    apks: apkNames(`bilikara-beta-${ref}-android`, `-${suffix}`),
+  };
 }
 
 export function prepareBetaSigning(env, expectedCertificate = betaCertificateSha256) {
@@ -87,7 +111,8 @@ function main() {
   }
   fs.appendFileSync(process.env.GITHUB_ENV,
     `BILIKARA_ANDROID_VERSION_NAME=${meta.version.name}\nBILIKARA_ANDROID_VERSION_CODE=${meta.version.code}\n`);
-  fs.appendFileSync(process.env.GITHUB_OUTPUT, `release=${meta.release}\nsigning=${meta.signing}\napk=${meta.apk}\n`);
+  fs.appendFileSync(process.env.GITHUB_OUTPUT,
+    `release=${meta.release}\nsigning=${meta.signing}\napks=${JSON.stringify(meta.apks)}\n`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
