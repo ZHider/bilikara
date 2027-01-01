@@ -1,0 +1,16 @@
+name: Build aria2c macOS Intel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-tool-aria2.yml
+    secrets: inherit
+    with:
+      os: macos-15-intel
+      label: macOS Intel
+      arch: x64

@@ -1,0 +1,22 @@
+name: Build Windows ARM64
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_version:
+        description: 'Optional desktop bundle version, e.g. v0.8.0-preview.3. Builds artifacts only; release upload still requires a tag.'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      os: windows-11-arm
+      label: Windows ARM64
+      slug: windows
+      arch: arm64
+      bundle_version: ${{ inputs.bundle_version }}

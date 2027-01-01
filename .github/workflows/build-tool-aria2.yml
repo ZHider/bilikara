@@ -1,25 +1,28 @@
-name: Tool Assets
+name: Build aria2c Tool Asset
 
 on:
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      os:
+        description: 'Runner OS for this tool target'
+        required: true
+        type: string
+      label:
+        description: 'Human-readable target label'
+        required: true
+        type: string
+      arch:
+        description: 'Target architecture'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   aria2-macos:
-    name: Publish aria2c (${{ matrix.label }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            label: macOS ARM64
-            arch: arm64
-          - os: macos-15-intel
-            label: macOS Intel
-            arch: x64
+    name: Publish aria2c (${{ inputs.label }})
+    runs-on: ${{ inputs.os }}
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -46,14 +49,14 @@ jobs:
         run: |
           output_dir="$RUNNER_TEMP/bilikara-portable-aria2"
           ./scripts/build_portable_macos_aria2.sh "$output_dir"
-          test -f "$output_dir/aria2-macos-${{ matrix.arch }}.json"
+          test -f "$output_dir/aria2-macos-${{ inputs.arch }}.json"
 
       - name: Install R2 publication client
         run: python -m pip install --upgrade awscli
 
       - name: Publish immutable content-addressed aria2c asset
         env:
-          TARGET_ARCH: ${{ matrix.arch }}
+          TARGET_ARCH: ${{ inputs.arch }}
         run: |
           set -euo pipefail
           output_dir="$RUNNER_TEMP/bilikara-portable-aria2"
@@ -136,7 +139,7 @@ jobs:
 
       - name: Verify public asset and portable runtime round-trip
         env:
-          TARGET_ARCH: ${{ matrix.arch }}
+          TARGET_ARCH: ${{ inputs.arch }}
         run: |
           set -euo pipefail
           output_dir="$RUNNER_TEMP/bilikara-portable-aria2"
@@ -163,7 +166,7 @@ jobs:
       - name: Upload locked aria2c metadata
         uses: actions/upload-artifact@v6
         with:
-          name: aria2-tool-lock-${{ matrix.arch }}
-          path: ${{ runner.temp }}/bilikara-portable-aria2/aria2-macos-${{ matrix.arch }}.json
+          name: aria2-tool-lock-${{ inputs.arch }}
+          path: ${{ runner.temp }}/bilikara-portable-aria2/aria2-macos-${{ inputs.arch }}.json
           if-no-files-found: error
           retention-days: 30

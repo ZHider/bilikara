@@ -1,0 +1,22 @@
+name: Build Windows x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_version:
+        description: 'Optional desktop bundle version, e.g. v0.8.0-preview.3. Builds artifacts only; release upload still requires a tag.'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      os: windows-latest
+      label: Windows x64
+      slug: windows
+      arch: x64
+      bundle_version: ${{ inputs.bundle_version }}
